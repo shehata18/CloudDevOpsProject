@@ -1,0 +1,65 @@
+---
+- name: Add Jenkins GPG key
+  apt_key:
+    url: https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key
+    state: present
+
+- name: Add Jenkins repository
+  apt_repository:
+    repo: "deb https://pkg.jenkins.io/debian-stable binary/"
+    state: present
+    filename: jenkins
+
+- name: Update apt cache
+  apt:
+    update_cache: yes
+
+- name: Install Jenkins
+  apt:
+    name: jenkins
+    state: present
+
+- name: Start and enable Jenkins service
+  systemd:
+    name: jenkins
+    state: started
+    enabled: yes
+
+- name: Wait for Jenkins to start
+  wait_for:
+    port: 8080
+    delay: 10
+    timeout: 300
+
+- name: Add jenkins user to docker group
+  user:
+    name: jenkins
+    groups: docker
+    append: yes
+
+- name: Restart Jenkins to apply group changes
+  systemd:
+    name: jenkins
+    state: restarted
+
+- name: Wait for Jenkins to be ready after restart
+  wait_for:
+    port: 8080
+    delay: 10
+    timeout: 300
+
+- name: Check if initial admin password exists
+  stat:
+    path: /var/lib/jenkins/secrets/initialAdminPassword
+  register: jenkins_password_file
+
+- name: Read Jenkins initial admin password
+  slurp:
+    src: /var/lib/jenkins/secrets/initialAdminPassword
+  register: jenkins_initial_password
+  when: jenkins_password_file.stat.exists
+
+- name: Display Jenkins initial password
+  debug:
+    msg: "Jenkins Initial Admin Password: {{ jenkins_initial_password.content | b64decode }}"
+  when: jenkins_password_file.stat.exists

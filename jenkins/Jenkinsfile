@@ -1,0 +1,115 @@
+@Library('shared-library') _
+
+pipeline {
+    agent any
+    
+    environment {
+        DOCKERHUB_CREDENTIALS = credentials('dockerhub-creds')
+        DOCKERHUB_USERNAME = 'YOUR_DOCKERHUB_USERNAME'
+        IMAGE_NAME = 'flask-app'
+        IMAGE_TAG = "${BUILD_NUMBER}"
+        GITHUB_CREDENTIALS = credentials('github-creds')
+        GIT_REPO = 'https://github.com/YOUR_USERNAME/CloudDevOpsProject.git'
+    }
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    echo "Checking out code from GitHub..."
+                    checkout scm
+                }
+            }
+        }
+        
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    echo "Building Docker image..."
+                    buildDockerImage(
+                        imageName: "${DOCKERHUB_USERNAME}/${IMAGE_NAME}",
+                        imageTag: "${IMAGE_TAG}",
+                        dockerfilePath: "docker/Dockerfile"
+                    )
+                }
+            }
+        }
+        
+        stage('Scan Image with Trivy') {
+            steps {
+                script {
+                    echo "Scanning Docker image for vulnerabilities..."
+                    scanImageWithTrivy(
+                        imageName: "${DOCKERHUB_USERNAME}/${IMAGE_NAME}",
+                        imageTag: "${IMAGE_TAG}"
+                    )
+                }
+            }
+        }
+        
+        stage('Push to DockerHub') {
+            steps {
+                script {
+                    echo "Pushing image to DockerHub..."
+                    pushToDockerHub(
+                        username: "${DOCKERHUB_USERNAME}",
+                        imageName: "${IMAGE_NAME}",
+                        imageTag: "${IMAGE_TAG}",
+                        credentials: "${DOCKERHUB_CREDENTIALS}"
+                    )
+                }
+            }
+        }
+        
+        stage('Delete Local Image') {
+            steps {
+                script {
+                    echo "Cleaning up local Docker image..."
+                    deleteLocalImage(
+                        imageName: "${DOCKERHUB_USERNAME}/${IMAGE_NAME}",
+                        imageTag: "${IMAGE_TAG}"
+                    )
+                }
+            }
+        }
+        
+        stage('Update Kubernetes Manifests') {
+            steps {
+                script {
+                    echo "Updating Kubernetes deployment manifests..."
+                    updateK8sManifests(
+                        imageName: "${DOCKERHUB_USERNAME}/${IMAGE_NAME}",
+                        imageTag: "${IMAGE_TAG}",
+                        manifestPath: "kubernetes/deployment.yaml"
+                    )
+                }
+            }
+        }
+        
+        stage('Push Updated Manifests') {
+            steps {
+                script {
+                    echo "Pushing updated manifests to GitHub..."
+                    pushManifestsToGit(
+                        gitRepo: "${GIT_REPO}",
+                        credentials: "${GITHUB_CREDENTIALS}",
+                        commitMessage: "Update image tag to ${IMAGE_TAG}"
+                    )
+                }
+            }
+        }
+    }
+    
+    post {
+        success {
+            echo "Pipeline completed successfully!"
+            echo "Image: ${DOCKERHUB_USERNAME}/${IMAGE_NAME}:${IMAGE_TAG}"
+        }
+        failure {
+            echo "Pipeline failed! Check logs for details."
+        }
+        always {
+            cleanWs()
+        }
+    }
+}

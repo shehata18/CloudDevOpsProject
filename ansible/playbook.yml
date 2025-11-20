@@ -1,0 +1,22 @@
+---
+- name: Configure Jenkins Server
+  hosts: tag_Role_jenkins
+  become: yes
+  gather_facts: yes
+
+  roles:
+    - common
+    - jenkins
+
+  post_tasks:
+    - name: Display Jenkins initial admin password
+      shell: cat /var/lib/jenkins/secrets/initialAdminPassword
+      register: jenkins_password
+      ignore_errors: yes
+
+    - name: Show Jenkins access information
+      debug:
+        msg:
+          - "Jenkins URL: http://{{ ansible_host }}:8080"
+          - "Initial Admin Password: {{ jenkins_password.stdout }}"
+      when: jenkins_password.stdout is defined
