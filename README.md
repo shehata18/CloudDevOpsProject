@@ -10,10 +10,9 @@ This project demonstrates a complete CI/CD pipeline using modern DevOps tools an
 - **Containerization**: Docker
 - **Orchestration**: Kubernetes (Kubeadm on AWS EC2)
 - **Infrastructure**: Terraform (AWS VPC, EC2, S3, CloudWatch)
-- **Configuration**: Ansible (Jenkins setup)
-- **CI**: Jenkins with Shared Library
-- **CD**: ArgoCD
+- **CI/CD**: GitHub Actions + ArgoCD
 - **Container Registry**: DockerHub
+- **Security Scanning**: Trivy
 
 ## Infrastructure
 
@@ -22,12 +21,13 @@ This project demonstrates a complete CI/CD pipeline using modern DevOps tools an
   - 1x Master Node (EC2)
   - 2x Worker Nodes (EC2)
 
-### To Be Provisioned
-- Jenkins Server (EC2)
+### To Be Provisioned (Optional)
 - VPC with Public Subnets
 - Internet Gateway
 - Security Groups
 - CloudWatch Monitoring
+
+**Note**: Jenkins is replaced by GitHub Actions (no additional EC2 needed)
 
 ## Project Structure
 
@@ -36,6 +36,11 @@ CloudDevOpsProject/
 ├── app/                    # Flask application source code
 ├── docker/                 # Dockerfile and Docker configurations
 ├── kubernetes/             # Kubernetes manifests (namespace, deployment, service)
+├── .github/                # GitHub Actions workflows
+│   └── workflows/
+│       ├── ci-cd.yml      # Main CI/CD pipeline
+│       ├── docker-build-test.yml
+│       └── terraform-validate.yml
 ├── terraform/              # Infrastructure as Code
 │   ├── modules/
 │   │   ├── network/       # VPC, Subnets, IGW, NACL
@@ -45,17 +50,6 @@ CloudDevOpsProject/
 │   ├── variables.tf
 │   ├── outputs.tf
 │   └── backend.tf
-├── ansible/                # Configuration management
-│   ├── roles/
-│   │   ├── common/        # Git, Docker, Java installation
-│   │   └── jenkins/       # Jenkins installation and configuration
-│   ├── inventory/
-│   │   └── aws_ec2.yml    # Dynamic inventory
-│   └── playbook.yml
-├── jenkins/                # CI Pipeline
-│   ├── Jenkinsfile
-│   └── shared-library/
-│       └── vars/
 ├── argocd/                 # CD Configuration
 │   └── application.yaml
 └── docs/                   # Documentation
@@ -73,8 +67,7 @@ See [docs/SETUP.md](docs/SETUP.md) for detailed setup instructions.
 - GitHub Account
 - DockerHub Account
 - kubectl installed
-- Terraform installed
-- Ansible installed
+- Terraform installed (optional for additional infrastructure)
 
 ## Author
 

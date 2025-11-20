@@ -7,46 +7,69 @@
 - [ ] AWS Worker Node 1 IP: _______________
 - [ ] AWS Worker Node 2 IP: _______________
 - [ ] SSH Key Path: _______________
-- [ ] AWS Access Key ID: _______________
-- [ ] AWS Secret Access Key: _______________
-- [ ] AWS Region: _______________
 - [ ] GitHub Username: _______________
 - [ ] DockerHub Username: _______________
+- [ ] DockerHub Access Token: _______________ (create at hub.docker.com/settings/security)
+- [ ] GitHub Personal Access Token: _______________ (create at github.com/settings/tokens)
 
 ### Verify Access
 - [ ] Can SSH to Kubeadm master node
 - [ ] kubectl works from master node
 - [ ] All 3 nodes show as "Ready" (`kubectl get nodes`)
-- [ ] AWS CLI configured on local machine
 - [ ] Git installed and configured
-- [ ] Docker installed locally (for testing)
+- [ ] Docker installed locally (for testing - optional)
+- [ ] GitHub account created
+- [ ] DockerHub account created
 
 ---
 
-## 📋 Phase 1: GitHub Repository (15 mins)
+## 📋 Phase 1: GitHub Repository & Secrets (20 mins)
 
 ### Tasks
 - [ ] Create GitHub repository named "CloudDevOpsProject"
 - [ ] Make it public
 - [ ] Initialize with README
-- [ ] Clone repository locally
-- [ ] Copy all files from `CloudDevOpsProject/` to cloned repo
+
+- [ ] **Create DockerHub Access Token**:
+  - [ ] Go to https://hub.docker.com/settings/security
+  - [ ] Create new token named "github-actions"
+  - [ ] Copy token (save it!)
+
+- [ ] **Create GitHub Personal Access Token**:
+  - [ ] Go to https://github.com/settings/tokens
+  - [ ] Generate new token (classic)
+  - [ ] Select scope: `repo` (all)
+  - [ ] Copy token (save it!)
+
+- [ ] **Add GitHub Secrets**:
+  - [ ] Go to repository → Settings → Secrets and variables → Actions
+  - [ ] Add secret: `DOCKERHUB_USERNAME` = your DockerHub username
+  - [ ] Add secret: `DOCKERHUB_TOKEN` = DockerHub token
+  - [ ] Add secret: `GH_PAT` = GitHub personal access token
+
+- [ ] **Push code to GitHub**:
+  ```bash
+  cd CloudDevOpsProject
+  git init
+  git add .
+  git commit -m "Initial commit with GitHub Actions"
+  git branch -M main
+  git remote add origin https://github.com/YOUR_USERNAME/CloudDevOpsProject.git
+  git push -u origin main
+  ```
+
 - [ ] Update placeholders in files:
   - [ ] `kubernetes/deployment.yaml` - Line 21: DockerHub username
-  - [ ] `jenkins/Jenkinsfile` - Line 7 & 13: DockerHub and GitHub usernames
   - [ ] `argocd/application.yaml` - Line 11: GitHub repo URL
-  - [ ] `terraform/terraform.tfvars` - Create from example and update
-  - [ ] `ansible/ansible.cfg` - Line 4: SSH key path
-- [ ] Commit and push to GitHub
 
 ### Verification
-```bash
-git remote -v
-# Should show your GitHub repository
-```
+- [ ] GitHub Actions workflow starts automatically
+- [ ] Go to Actions tab and see "CI/CD Pipeline" running
+- [ ] All 3 secrets visible in Settings → Secrets
 
 ### Deliverable
 - [ ] GitHub repository URL: _______________
+- [ ] First workflow run completed successfully
 
 ---
 
@@ -128,32 +151,29 @@ git remote -v
 
 ---
 
-## 📋 Phase 4: Terraform Infrastructure (2 hours)
+## Phase 4: Terraform Infrastructure (Optional - 2 hours)
 
-### Tasks
-- [ ] Create S3 bucket for Terraform state:
-  ```bash
-  aws s3 mb s3://clouddevops-tfstate-YOUR_NAME --region us-east-1
-  aws s3api put-bucket-versioning --bucket clouddevops-tfstate-YOUR_NAME --versioning-configuration Status=Enabled
-  ```
-- [ ] Update `terraform/backend.tf` with bucket name
-- [ ] Create `terraform/terraform.tfvars` from example
-- [ ] Update all variables in `terraform.tfvars`
-- [ ] Initialize Terraform:
-  ```bash
-  cd terraform
-  terraform init
-  ```
-- [ ] Plan infrastructure:
-  ```bash
-  terraform plan
-  ```
-- [ ] Review plan output
-- [ ] Apply infrastructure:
-  ```bash
-  terraform apply
-  ```
-- [ ] Note outputs (Jenkins IP, VPC ID, etc.)
+**Note**: This phase is optional since we're using GitHub Actions instead of Jenkins.
+You can skip this if you don't need additional AWS infrastructure.
+
+### Tasks (Optional)
+
+If you want to provision additional AWS infrastructure:
+
+```bash
+# Create S3 bucket for state
+aws s3 mb s3://clouddevops-tfstate-YOUR_NAME --region us-east-1
+
+# Update terraform/backend.tf with bucket name
+# Create terraform/terraform.tfvars from example
+
+cd terraform
+terraform init
+terraform plan
+terraform apply
+```
+
+**✅ Deliverable**: Additional infrastructure provisioned (optional)
 
 ### Verification
 - [ ] Jenkins EC2 instance running
@@ -168,7 +188,9 @@ git remote -v
 
 ---
 
-## 📋 Phase 5: Ansible Configuration (1.5 hours)
+## 📋 Phase 5: ArgoCD Setup (1 hour)
+
+**Note**: Ansible and Jenkins phases are removed since we're using GitHub Actions.
 
 ### Tasks
 - [ ] Update `ansible/ansible.cfg` with SSH key path
@@ -207,45 +229,6 @@ git remote -v
 
 ## 📋 Phase 6: Jenkins Pipeline (2 hours)
 
-### Tasks
-- [ ] Access Jenkins UI at http://JENKINS_IP:8080
-- [ ] Complete initial setup wizard
-- [ ] Install suggested plugins
-- [ ] Install additional plugins:
-  - [ ] Docker Pipeline
-  - [ ] Pipeline: Shared Groovy Libraries
-  - [ ] Git
-- [ ] Add credentials:
-  - [ ] DockerHub (ID: `dockerhub-creds`)
-  - [ ] GitHub (ID: `github-creds`)
-- [ ] Configure Shared Library:
-  - [ ] Manage Jenkins → System
-  - [ ] Global Pipeline Libraries
-  - [ ] Name: `shared-library`
-  - [ ] Default version: `main`
-  - [ ] Project Repository: Your GitHub repo URL
-- [ ] Create Pipeline job:
-  - [ ] New Item → Pipeline
-  - [ ] Name: `flask-app-ci`
-  - [ ] Pipeline from SCM
-  - [ ] Git: Your repo URL
-  - [ ] Script Path: `jenkins/Jenkinsfile`
-- [ ] Run pipeline (Build Now)
-- [ ] Monitor all stages
-
-### Verification
-- [ ] Pipeline completes successfully
-- [ ] New image pushed to DockerHub
-- [ ] Kubernetes manifests updated in Git
-
-### Deliverable
-- [ ] Jenkins pipeline screenshot
-- [ ] New DockerHub image tag: _______________
-- [ ] Jenkins files committed to GitHub
-
----
-
-## 📋 Phase 7: ArgoCD Setup (1 hour)
 
 ### Tasks
 - [ ] SSH to Kubeadm master node
@@ -303,9 +286,9 @@ git remote -v
 - [ ] Take screenshots:
   - [ ] Running application
   - [ ] Kubernetes pods
-  - [ ] Jenkins pipeline
+  - [ ] GitHub Actions workflow
   - [ ] ArgoCD dashboard
-  - [ ] CloudWatch metrics
+  - [ ] DockerHub images
 - [ ] Add screenshots to `docs/screenshots/` folder
 - [ ] Update ARCHITECTURE.md with actual IPs/URLs
 - [ ] Create final commit with all documentation
@@ -399,12 +382,11 @@ git remote -v
 ## 🎯 Success Criteria
 
 - ✅ Application accessible via browser
-- ✅ CI/CD pipeline fully automated
-- ✅ Infrastructure provisioned via Terraform
-- ✅ Configuration managed via Ansible
+- ✅ CI/CD pipeline fully automated with GitHub Actions
 - ✅ Continuous deployment via ArgoCD
-- ✅ Monitoring enabled via CloudWatch
 - ✅ Security scanning with Trivy
+- ✅ Docker images automatically built and pushed
+- ✅ Kubernetes manifests auto-updated
 - ✅ Complete documentation
 
 ---
@@ -434,6 +416,18 @@ sudo journalctl -u jenkins -f
 # Check Docker
 docker ps
 docker images
+```
+
+### GitHub Actions Issues
+```bash
+# Check workflow logs on GitHub
+# Go to Actions tab → Click on failed workflow → View logs
+
+# Check secrets are configured
+# Settings → Secrets and variables → Actions
+
+# Re-run failed workflow
+# Click "Re-run all jobs" button
 ```
 
 ### ArgoCD not syncing?
